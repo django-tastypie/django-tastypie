@@ -1061,6 +1061,21 @@ class PrefetchRelatedTests(TestCase):
         self.assertEqual(len(data['members']), 2)
         self.assertEqual(len(data['moderators']), 1)
 
+    def test_patch_aliased_m2m_field(self):
+        resource = ForumResource()
+        resource.fields['participants'] = resource.fields.pop('members')
+        resource.fields['participants'].instance_name = 'participants'
+        moderator = User.objects.create(**self.user_data[2])
+        self.forum.moderators.add(moderator)
+
+        request = self.make_request('PATCH')
+        request.set_body(json.dumps({'participants': [self.user_data[0]]}))
+        response = resource.patch_detail(request)
+
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(self.forum.members.get().username, self.user_data[0]['username'])
+        self.assertEqual(self.forum.moderators.get(), moderator)
+
     def test_m2m_patch(self):
         request = self.make_request('PATCH')
         response = self.resource.patch_detail(request)
