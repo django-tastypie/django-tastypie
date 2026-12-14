@@ -1697,12 +1697,13 @@ class Resource(metaclass=DeclarativeMetaclass):
         # Otherwise we can't do a proper update.  Thus,
         # For every key in deserialized (e.g. the fields submitted in the PATCH)
         for key in deserialized:
-            # If the key is a property of the object, lets add it to the list, except:
+            if key not in self.fields:
+                continue
+            # save_m2m uses the resource field name, which can differ from the model attribute.
+            if self.fields[key].is_m2m:
+                bundle.m2m_update_fields.append(key)
+                continue
             if hasattr(bundle.obj, key):
-                # Can't update_fields an m2m field, so instead add it to patch_m2m_fields
-                if getattr(self.fields[key], 'is_m2m', False):
-                    bundle.m2m_update_fields.append(key)
-                    continue
                 # Don't add if it is the id/pk field, can't patch that.
                 if key == 'id' or key == 'pk':
                     continue
