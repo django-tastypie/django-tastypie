@@ -55,7 +55,8 @@ class SimpleCache(NoCache):
                  private=None, *args, **kwargs):
         """
         Optionally accepts a ``timeout`` in seconds for the resource's cache.
-        Defaults to ``60`` seconds.
+        If omitted or set to ``None``, it defaults to the timeout of the
+        Django cache backend selected by ``cache_name``.
         """
         super(SimpleCache, self).__init__(*args, **kwargs)
         self.cache = caches[cache_name]
