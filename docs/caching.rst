@@ -60,16 +60,16 @@ plug. Very useful for development.
 ``SimpleCache``
 ~~~~~~~~~~~~~~~
 
-This option does basic object caching, attempting to find the object in the
-cache & writing the object to the cache. By default, it uses the ``default``
-cache backend as configured in the ``CACHES`` setting. However, an optional
-`cache_name` parameter can be passed to the constructor to specify a
-different backend. For example, if ``CACHES`` looks like::
+By default, ``SimpleCache`` stores objects in Django's ``default`` cache.
+Pass ``cache_name`` to select a different backend. If you omit ``timeout``
+or pass ``None``, ``SimpleCache`` uses the selected backend's default timeout.
+
+For example, given these ``CACHES`` settings::
 
   CACHES = {
       'default': {
           'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-          'TIMEOUT': 60
+          'TIMEOUT': 300
       },
       'resources': {
           'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
@@ -77,13 +77,11 @@ different backend. For example, if ``CACHES`` looks like::
       }
   }
 
-you can configure your resource's `cache_name` property like so::
+the following examples use different timeouts::
 
-  cache = SimpleCache(cache_name='resources', timeout=10)
-
-In this case, the cache used will be the one named, and the default `timeout`
-specified in ``CACHES['resources']`` will be overriden by the `timeout`
-parameter.
+  SimpleCache()                                    # 300 seconds
+  SimpleCache(cache_name='resources')              # 60 seconds
+  SimpleCache(cache_name='resources', timeout=10)  # 10 seconds
 
 
 Implementing Your Own Cache
@@ -136,12 +134,10 @@ cached to ensure that clients always receive current information.
 .. _Django cache documentation: https://docs.djangoproject.com/en/dev/topics/cache/#controlling-cache-using-other-headers
 
 To override the default ``no-cache`` response, your ``Resource`` should ensure
-that your ``cache`` class implements ``cache_control``. The default
-``SimpleCache`` does this by default. It uses the timeout passed to the
-initialization as the ``max-age`` and ``s-maxage``. By default, it does not
-claim to know if the results should be public or privately cached but this can
-be changed by passing either a ``public=True`` or a ``private=True`` to the
-initialization of the ``SimpleClass``.
+that your ``cache`` class implements ``cache_control``. ``SimpleCache`` uses the
+resource's timeout for both ``max-age`` and ``s-maxage``, whether you set it
+explicitly or inherit it from the cache backend. To specify who can cache
+the response, pass ``public=True`` or ``private=True`` to ``SimpleCache``.
 
 Behind the scenes, the return value from the ``cache_control`` method is passed
 to the `cache_control`_ helper provided by Django. If you wish to add your own
