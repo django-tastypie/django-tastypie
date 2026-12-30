@@ -245,7 +245,9 @@ class Resource(metaclass=DeclarativeMetaclass):
                 data = {"error": sanitize(e.args[0]) if getattr(e, 'args') else ''}
                 return self.error_response(request, data, response_class=http.HttpBadRequest)
             except ValidationError as e:
-                data = {"error": sanitize(e.messages)}
+                # Escape each message on its own; escaping the list itself
+                # would turn it into a single string.
+                data = {"error": [sanitize(message) for message in e.messages]}
                 return self.error_response(request, data, response_class=http.HttpBadRequest)
             except Exception as e:
                 # Prevent muting non-django's exceptions
