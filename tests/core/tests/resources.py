@@ -14,7 +14,9 @@ import django
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.core.exceptions import FieldError, MultipleObjectsReturned, ObjectDoesNotExist, ImproperlyConfigured
+from django.core.exceptions import (
+    FieldError, MultipleObjectsReturned, ObjectDoesNotExist, ImproperlyConfigured, ValidationError,
+)
 from django.core import mail
 from time import mktime
 try:
@@ -1539,6 +1541,22 @@ class ModelResourceTestCase(TestCase):
         self.assertEqual(res.status_code, 400)
         err_data = json.loads(res.content.decode('utf-8'))
         self.assertTrue('&lt;script&gt;alert(1)&lt;/script&gt;' in err_data['error'])
+
+    def test_validation_error_messages(self):
+        request = HttpRequest()
+        request.method = 'GET'
+        resource = NoteResource()
+        errors = ValidationError(["Ticket is already cancelled!", "<script>alert(1)</script>"])
+
+        with patch.object(resource, 'dispatch_list', side_effect=errors):
+            res = resource.wrap_view('dispatch_list')(request)
+
+        self.assertEqual(res.status_code, 400)
+        err_data = json.loads(res.content.decode('utf-8'))
+        self.assertEqual(err_data['error'], [
+            "Ticket is already cancelled!",
+            "&lt;script&gt;alert(1)&lt;/script&gt;",
+        ])
 
     def test_init(self):
         # Very minimal & stock.
